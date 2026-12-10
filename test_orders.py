@@ -18,6 +18,24 @@ class ContractTests(unittest.TestCase):
         with self.assertRaises(ValueError): list_orders(DATA, "A", -1)
     def test_zero_size(self):
         with self.assertRaises(ValueError): list_orders(DATA, "A", 1, 0)
+    def test_negative_size(self):
+        with self.assertRaises(ValueError):
+            list_orders(DATA, "A", page=1, page_size=-1)
+
+    def test_sort_before_slicing_second_page(self):
+        orders = [dict(id=order_id, tenant_id="A") for order_id in (5, 1, 4, 2, 3)]
+        page = list_orders(orders, "A", page=2, page_size=2)
+        self.assertEqual([order["id"] for order in page], [3, 4])
+
+    def test_last_page_can_be_partial(self):
+        orders = [dict(id=order_id, tenant_id="A") for order_id in (3, 1, 2)]
+        page = list_orders(orders, "A", page=2, page_size=2)
+        self.assertEqual([order["id"] for order in page], [3])
+
+    def test_page_beyond_available_results_is_empty(self):
+        orders = [dict(id=order_id, tenant_id="A") for order_id in (3, 1, 2)]
+        self.assertEqual(list_orders(orders, "A", page=3, page_size=2), [])
+
     def test_migration_preserves_ids(self):
         self.assertEqual([o["id"] for o in migrate_orders(DATA)], [3, 2, 1])
     def test_migration_updates_version(self):
